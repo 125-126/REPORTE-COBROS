@@ -502,19 +502,40 @@ const filas = `
 1208962|MARIA DOLORES MELENDEZ|30/11/2026|12/1/2026|5|48|43|NULL\
 `.trim();
 
-window.DATOS_GESTIONES = filas.split("\n").map(linea => {
-    const [tarjeta, cliente, fechaGestion, fechaPago, pago, saldoAnterior, saldoNuevo, empresa] = linea.split("|");
+window.DATOS_GESTIONES = filas
+    .split(/\r?\n/)
+    .map(linea => linea.trim().replace(/\\$/, ""))
+    .filter(linea => linea.length > 0)
+    .map(linea => {
+        const campos = linea.split("|");
 
-    return {
-        tarjeta,
-        cliente,
-        fechaGestion,
-        fechaPago,
-        pago: Number(pago),
-        saldoAnterior: Number(saldoAnterior),
-        saldoNuevo: Number(saldoNuevo),
-        empresa: empresa === "NULL" ? null : empresa
-    };
-});
+        if (campos.length !== 8) {
+            console.warn("Fila incorrecta:", linea);
+            return null;
+        }
+
+        const [
+            tarjeta,
+            cliente,
+            fechaGestion,
+            fechaPago,
+            pago,
+            saldoAnterior,
+            saldoNuevo,
+            empresa
+        ] = campos;
+
+        return {
+            tarjeta,
+            cliente,
+            fechaGestion,
+            fechaPago,
+            pago: Number(pago),
+            saldoAnterior: Number(saldoAnterior),
+            saldoNuevo: Number(saldoNuevo),
+            empresa: empresa === "NULL" ? null : empresa
+        };
+    })
+    .filter(Boolean);
 
 console.log("Gestiones cargadas:", window.DATOS_GESTIONES.length);
