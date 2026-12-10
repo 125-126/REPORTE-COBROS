@@ -268,11 +268,14 @@ tbody tr:hover {
     </section>
 </div>
 
-<s<script src="./datos.js?v=2"></script>
+<script src="./datos_gestiones_corregido.js"></script>
 
 <script>
 console.log("DATOS CARGADOS:", window.DATOS_GESTIONES);
-console.log("TOTAL:", window.DATOS_GESTIONES?.length ?? "NO SE CARGÓ");
+console.log("TOTAL:", Array.isArray(window.DATOS_GESTIONES) ? window.DATOS_GESTIONES.length : "NO SE CARGÓ");
+if (!Array.isArray(window.DATOS_GESTIONES)) {
+    console.error("No se pudo cargar datos_gestiones_corregido.js. Verifica que esté en la misma carpeta que este HTML.");
+}
 </script>
 
     
