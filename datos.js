@@ -503,6 +503,7 @@ const filas = `
 `.trim();
 
 window.DATOS_GESTIONES = filas
+    .replace(/(NULL|COMERCIAL AMAYA)(?=\d{4,}\|)/g, "$1\n")
     .split(/\r?\n/)
     .map(linea => linea.trim().replace(/\\$/, ""))
     .filter(linea => linea.length > 0)
