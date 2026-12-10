@@ -1,0 +1,562 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Gestiones de Cobro</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#14243a;--blue:#2563eb;--bg:#f3f6fb;
+  --text:#172033;--muted:#64748b;--line:#e5eaf2;
+  --green:#059669;--shadow:0 10px 28px rgba(20,36,58,.07)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--text)}
+header{background:linear-gradient(120deg,#14243a,#1e4976);color:white;padding:28px 5vw 34px}
+.header-inner{max-width:1400px;margin:auto;display:flex;justify-content:space-between;gap:20px;align-items:center}
+.eyebrow{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#a9c8ed;font-weight:700}
+h1{margin:8px 0 7px;font-size:clamp(24px,3vw,34px)}
+header p{margin:0;color:#d4e2f2}
+.pill{background:#ffffff18;border:1px solid #ffffff35;padding:9px 13px;border-radius:30px;font-size:12px;white-space:nowrap}
+main{max-width:1400px;margin:26px auto;padding:0 24px 50px}
+.upload-card,.table-card{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.upload-card{padding:22px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.upload-copy h2{margin:0 0 6px;font-size:18px}
+.upload-copy p{margin:0;color:var(--muted);font-size:13px}
+.upload-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=file]{display:none}
+.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;font-size:13px}
+.btn-primary{background:var(--blue);color:white}
+.btn-light{background:#edf3fb;color:#24466d}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#fileName{font-size:12px;color:var(--muted);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dropzone{border:1.5px dashed #b8c9df;border-radius:12px;padding:12px 16px;background:#f8fbff}
+.dropzone.drag{border-color:var(--blue);background:#eef5ff}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
+.kpi{background:white;border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.kpi-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:700}
+.kpi-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#eaf2ff;color:var(--blue);font-size:17px}
+.kpi-value{font-size:clamp(21px,2.5vw,29px);font-weight:800;margin:13px 0 4px;letter-spacing:-.6px}
+.kpi-note{font-size:11px;color:var(--muted)}
+.kpi.money .kpi-icon{background:#e6f7f1;color:var(--green)}
+.toolbar{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.toolbar h2{font-size:17px;margin:0}
+.toolbar p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.tools{display:flex;gap:9px;flex-wrap:wrap}
+.search{border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-width:230px;font-size:13px;outline:none}
+.search:focus{border-color:var(--blue)}
+.table-wrap{overflow:auto;max-height:580px}
+table{width:100%;border-collapse:collapse;min-width:1100px}
+thead th{position:sticky;top:0;background:#f8fafc;color:#526176;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:13px 16px;border-bottom:1px solid var(--line);z-index:1}
+tbody td{padding:13px 16px;border-bottom:1px solid #eef1f6;font-size:13px;white-space:nowrap}
+tbody tr:hover{background:#f8fbff}
+td.amount{font-weight:700;color:var(--green);text-align:right}
+td.balance{text-align:right;font-variant-numeric:tabular-nums}
+td.cardno{font-weight:700;color:#24466d}
+.empresa{font-size:11px;font-weight:800;padding:5px 9px;border-radius:20px;background:#eaf2ff;color:#2456a6}
+.empty{padding:55px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-size:35px;margin-bottom:10px}
+.empty strong{display:block;color:#34445b;margin-bottom:6px}
+.footer{padding:13px 20px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.notice{font-size:12px;color:#64748b;margin:12px 2px 0}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ main{padding:0 13px 30px}.kpis{gap:9px}.kpi{padding:13px}
+ .kpi-value{font-size:21px}.upload-card{padding:16px}
+ .header-inner{align-items:flex-start;flex-direction:column}
+ .search{min-width:100%;width:100%}.tools{width:100%}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <div class="eyebrow">Comercial Amaya · Recuperación de cartera</div>
+      <h1>Resultados de gestión de cobros</h1>
+      <p>Seguimiento de clientes gestionados y pagos recuperados.</p>
+    </div>
+    <div class="pill">📊 Panel de recaudación</div>
+  </div>
+</header>
+
+<main>
+
+<section class="upload-card">
+  <div class="upload-copy">
+    <h2>📥 Cargar archivo de Excel</h2>
+    <p>Columnas: TARJETA, CLIENTE, FECHA DE GESTION, FECHA DE PAGO, PAGO, SALDO ANTERIOR, SALDO NUEVO y EMPRESA.</p>
+  </div>
+
+  <div class="upload-actions">
+    <div class="dropzone" id="dropzone">
+      <label class="btn btn-primary" for="excelFile">Seleccionar Excel</label>
+      <input id="excelFile" type="file" accept=".xlsx,.xls,.csv">
+    </div>
+    <span id="fileName">Ningún archivo cargado</span>
+    <button class="btn btn-light" id="clearBtn" disabled>Limpiar datos</button>
+  </div>
+</section>
+
+<section class="kpis">
+
+  <article class="kpi">
+    <div class="kpi-top"><span>CLIENTES GESTIONADOS</span><span class="kpi-icon">👥</span></div>
+    <div class="kpi-value" id="kpiClients">0</div>
+    <div class="kpi-note">Registros cargados en el archivo</div>
+  </article>
+
+  <article class="kpi money">
+    <div class="kpi-top"><span>TOTAL RECAUDADO</span><span class="kpi-icon">💰</span></div>
+    <div class="kpi-value" id="kpiCollected">$0.00</div>
+    <div class="kpi-note">Suma de la columna PAGO</div>
+  </article>
+
+  <article class="kpi">
+    <div class="kpi-top"><span>PROMEDIO POR PAGO</span><span class="kpi-icon">📈</span></div>
+    <div class="kpi-value" id="kpiAverage">$0.00</div>
+    <div class="kpi-note">Total recaudado ÷ registros</div>
+  </article>
+
+  <article class="kpi">
+    <div class="kpi-top"><span>SALDO REDUCIDO</span><span class="kpi-icon">📉</span></div>
+    <div class="kpi-value" id="kpiReduced">$0.00</div>
+    <div class="kpi-note">Saldo anterior menos saldo nuevo</div>
+  </article>
+
+</section>
+
+<section class="table-card">
+
+  <div class="toolbar">
+    <div>
+      <h2>Detalle de clientes y pagos</h2>
+      <p id="tableDescription">Carga un archivo para visualizar las gestiones realizadas.</p>
+    </div>
+
+    <div class="tools">
+      <input class="search" id="searchInput" type="search"
+        placeholder="Buscar tarjeta, cliente o empresa..." disabled>
+      <button class="btn btn-light" id="exportBtn" disabled>⬇ Exportar Excel</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>TARJETA</th>
+          <th>CLIENTE</th>
+          <th>FECHA DE GESTION</th>
+          <th>FECHA DE PAGO</th>
+          <th style="text-align:right">PAGO</th>
+          <th style="text-align:right">SALDO ANTERIOR</th>
+          <th style="text-align:right">SALDO NUEVO</th>
+          <th>EMPRESA</th>
+        </tr>
+      </thead>
+
+      <tbody id="tableBody">
+        <tr>
+          <td colspan="8">
+            <div class="empty">
+              <div class="big">📂</div>
+              <strong>Aún no hay información</strong>
+              Selecciona tu archivo Excel para cargar los resultados de cobro.
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <span id="rowCount">0 registros</span>
+    <span id="loadStatus">Esperando archivo Excel</span>
+  </div>
+
+</section>
+
+<p class="notice">
+  El total recaudado se calcula sumando PAGO.
+  El saldo reducido se calcula sumando SALDO ANTERIOR menos SALDO NUEVO.
+  Los datos se procesan en este navegador; no se envían a ningún servidor.
+</p>
+
+</main>
+
+<script>
+const required = [
+  "TARJETA",
+  "CLIENTE",
+  "FECHA DE GESTION",
+  "FECHA DE PAGO",
+  "PAGO",
+  "SALDO ANTERIOR",
+  "SALDO NUEVO",
+  "EMPRESA"
+];
+
+let allRows = [];
+
+const $ = id => document.getElementById(id);
+
+function keyOf(v){
+  return String(v ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .trim()
+    .toUpperCase()
+    .replace(/[_-]+/g," ")
+    .replace(/\s+/g," ");
+}
+
+function parseNumber(v){
+  if(typeof v === "number")
+    return Number.isFinite(v) ? v : 0;
+
+  if(v === null || v === undefined || v === "")
+    return 0;
+
+  let s = String(v).trim().replace(/[$\s]/g,"");
+
+  if(s.includes(",") && s.includes(".")){
+    if(s.lastIndexOf(",") > s.lastIndexOf(".")){
+      s = s.replace(/\./g,"").replace(",",".");
+    }else{
+      s = s.replace(/,/g,"");
+    }
+  }else if(s.includes(",")){
+    const parts = s.split(",");
+    s = parts[parts.length-1].length === 2
+      ? s.replace(",",".")
+      : s.replace(/,/g,"");
+  }
+
+  const n = Number(s.replace(/[^\d.-]/g,""));
+
+  return Number.isFinite(n) ? n : 0;
+}
+
+function dateText(v){
+  if(v === null || v === undefined || v === "")
+    return "";
+
+  if(v instanceof Date && !isNaN(v))
+    return v.toLocaleDateString("es-SV");
+
+  if(typeof v === "number" && window.XLSX && XLSX.SSF){
+    const d = XLSX.SSF.parse_date_code(v);
+
+    if(d){
+      return `${String(d.d).padStart(2,"0")}/${String(d.m).padStart(2,"0")}/${d.y}`;
+    }
+  }
+
+  const s = String(v).trim();
+  const d = new Date(s);
+
+  if(!isNaN(d) && /[-/]/.test(s))
+    return d.toLocaleDateString("es-SV");
+
+  return s;
+}
+
+
+function fechaOrden(v){
+
+  if(v === null || v === undefined || v === "")
+    return 0;
+
+  // Fecha serial de Excel
+  if(typeof v === "number"){
+    return new Date(Date.UTC(1899, 11, 30) + v * 86400000).getTime();
+  }
+
+  // Formato DD/MM/YYYY
+  const s = String(v).trim();
+  const partes = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+
+  if(partes){
+    return new Date(
+      Number(partes[3]),
+      Number(partes[2]) - 1,
+      Number(partes[1])
+    ).getTime();
+  }
+
+  const d = new Date(s);
+
+  return isNaN(d) ? 0 : d.getTime();
+}
+
+function money(n){
+  return new Intl.NumberFormat("es-SV",{
+    style:"currency",
+    currency:"USD",
+    minimumFractionDigits:2
+  }).format(n);
+}
+
+function escapeHtml(v){
+  return String(v ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function normalizeRows(json){
+
+  if(!json.length)
+    throw new Error("El archivo no contiene filas.");
+
+  const headers = Object.keys(json[0]).map(keyOf);
+
+  const missing = required.filter(h=>!headers.includes(h));
+
+  if(missing.length){
+    throw new Error(
+      "Faltan estas columnas: "+missing.join(", ")+
+      ". Revisa los encabezados del Excel."
+    );
+  }
+
+  return json.map(row=>{
+
+    const obj = {};
+
+    for(const [k,v] of Object.entries(row)){
+      obj[keyOf(k)] = v;
+    }
+
+    return {
+      tarjeta:obj["TARJETA"] ?? "",
+      cliente:obj["CLIENTE"] ?? "",
+      fechaGestion:dateText(obj["FECHA DE GESTION"]),
+      fechaPago:dateText(obj["FECHA DE PAGO"]),
+      pago:parseNumber(obj["PAGO"]),
+      anterior:parseNumber(obj["SALDO ANTERIOR"]),
+      nuevo:parseNumber(obj["SALDO NUEVO"]),
+      empresa:obj["EMPRESA"] ?? ""
+    };
+
+    }).filter(r=>String(r.tarjeta).trim() || String(r.cliente).trim())
+    .sort((a,b)=>
+      fechaOrden(b.fechaPago) - fechaOrden(a.fechaPago)
+    );
+}
+
+function updateKpis(rows){
+
+  const total = rows.reduce((s,r)=>s+r.pago,0);
+
+  const reduced = rows.reduce(
+    (s,r)=>s+(r.anterior-r.nuevo),0
+  );
+
+  $("kpiClients").textContent =
+    rows.length.toLocaleString("es-SV");
+
+  $("kpiCollected").textContent = money(total);
+
+  $("kpiAverage").textContent =
+    money(rows.length ? total/rows.length : 0);
+
+  $("kpiReduced").textContent = money(reduced);
+}
+
+function render(){
+
+  const term = $("searchInput").value
+    .trim()
+    .toLocaleLowerCase("es");
+
+  const rows = allRows.filter(r=>
+    String(r.tarjeta).toLocaleLowerCase("es").includes(term) ||
+    String(r.cliente).toLocaleLowerCase("es").includes(term) ||
+    String(r.empresa).toLocaleLowerCase("es").includes(term)
+  );
+
+  $("tableBody").innerHTML = rows.length
+    ? rows.map(r=>`
+      <tr>
+        <td class="cardno">${escapeHtml(r.tarjeta)}</td>
+        <td>${escapeHtml(r.cliente)}</td>
+        <td>${escapeHtml(r.fechaGestion)}</td>
+        <td>${escapeHtml(r.fechaPago)}</td>
+        <td class="amount">${money(r.pago)}</td>
+        <td class="balance">${money(r.anterior)}</td>
+        <td class="balance">${money(r.nuevo)}</td>
+        <td><span class="empresa">${escapeHtml(r.empresa)}</span></td>
+      </tr>
+    `).join("")
+    : `
+      <tr>
+        <td colspan="8">
+          <div class="empty">
+            <strong>No se encontraron registros</strong>
+            Prueba con otro nombre o número de tarjeta.
+          </div>
+        </td>
+      </tr>
+    `;
+
+  $("rowCount").textContent =
+    `Mostrando ${rows.length.toLocaleString("es-SV")} de ${allRows.length.toLocaleString("es-SV")} registros`;
+
+  updateKpis(allRows);
+}
+
+async function loadFile(file){
+
+  if(!file) return;
+
+  $("fileName").textContent = file.name;
+
+  try{
+
+    if(!window.XLSX){
+      throw new Error(
+        "No se pudo cargar el lector de Excel. Verifica tu conexión a internet y vuelve a abrir el HTML."
+      );
+    }
+
+    const buffer = await file.arrayBuffer();
+
+    const workbook = file.name.toLowerCase().endsWith(".csv")
+      ? XLSX.read(new TextDecoder("utf-8").decode(buffer),{
+          type:"string",
+          cellDates:true
+        })
+      : XLSX.read(buffer,{
+          type:"array",
+          cellDates:true
+        });
+
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+    const json = XLSX.utils.sheet_to_json(sheet,{
+      defval:"",
+      raw:true
+    });
+
+    allRows = normalizeRows(json);
+
+    $("searchInput").disabled = false;
+    $("exportBtn").disabled = false;
+    $("clearBtn").disabled = false;
+
+    $("searchInput").value = "";
+
+    $("tableDescription").textContent =
+      `Archivo: ${file.name}`;
+
+    $("loadStatus").textContent =
+      "✓ Archivo cargado correctamente";
+
+    render();
+
+  }catch(err){
+
+    allRows = [];
+    render();
+
+    $("loadStatus").textContent =
+      "No se pudo cargar el archivo";
+
+    alert(err.message || "Ocurrió un error al leer el archivo.");
+  }
+}
+
+$("excelFile").addEventListener("change",e=>{
+  loadFile(e.target.files[0]);
+});
+
+$("searchInput").addEventListener("input",render);
+
+$("clearBtn").addEventListener("click",()=>{
+
+  allRows = [];
+
+  $("excelFile").value = "";
+  $("fileName").textContent = "Ningún archivo cargado";
+
+  $("searchInput").value = "";
+  $("searchInput").disabled = true;
+
+  $("exportBtn").disabled = true;
+  $("clearBtn").disabled = true;
+
+  $("tableDescription").textContent =
+    "Carga un archivo para visualizar las gestiones realizadas.";
+
+  $("loadStatus").textContent = "Esperando archivo Excel";
+
+  render();
+
+  $("tableBody").innerHTML = `
+    <tr>
+      <td colspan="8">
+        <div class="empty">
+          <div class="big">📂</div>
+          <strong>Aún no hay información</strong>
+          Selecciona tu archivo Excel para cargar los resultados de cobro.
+        </div>
+      </td>
+    </tr>
+  `;
+
+  $("rowCount").textContent = "0 registros";
+});
+
+$("exportBtn").addEventListener("click",()=>{
+
+  const rows = allRows.map(r=>({
+    "TARJETA":r.tarjeta,
+    "CLIENTE":r.cliente,
+    "FECHA DE GESTION":r.fechaGestion,
+    "FECHA DE PAGO":r.fechaPago,
+    "PAGO":r.pago,
+    "SALDO ANTERIOR":r.anterior,
+    "SALDO NUEVO":r.nuevo,
+    "EMPRESA":r.empresa
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(wb,ws,"Gestiones");
+
+  XLSX.writeFile(wb,"reporte_gestiones_cobro.xlsx");
+});
+
+const dz = $("dropzone");
+
+["dragenter","dragover"].forEach(ev=>
+  dz.addEventListener(ev,e=>{
+    e.preventDefault();
+    dz.classList.add("drag");
+  })
+);
+
+["dragleave","drop"].forEach(ev=>
+  dz.addEventListener(ev,e=>{
+    e.preventDefault();
+    dz.classList.remove("drag");
+  })
+);
+
+dz.addEventListener("drop",e=>{
+  const f = e.dataTransfer.files[0];
+  if(f) loadFile(f);
+});
+
+</script>
+</body>
+</html>
