@@ -187,7 +187,7 @@ td.cardno{font-weight:700;color:#24466d}
 </p>
 
 </main>
-
+<script src="datos.js"></script>
 <script>
 const required = [
   "TARJETA",
@@ -200,7 +200,11 @@ const required = [
   "EMPRESA"
 ];
 
-let allRows = [];
+let allRows = Array.isArray(datosGestiones)
+    ? [...datosGestiones].sort((a,b) =>
+        fechaOrden(b.fechaPago) - fechaOrden(a.fechaPago)
+      )
+    : [];
 
 const $ = id => document.getElementById(id);
 
@@ -556,7 +560,17 @@ dz.addEventListener("drop",e=>{
   const f = e.dataTransfer.files[0];
   if(f) loadFile(f);
 });
+if (allRows.length) {
+    $("searchInput").disabled = false;
+    $("exportBtn").disabled = false;
+    $("clearBtn").disabled = false;
 
+    $("fileName").textContent = "Datos integrados en el sistema";
+    $("tableDescription").textContent = "Gestiones de cobro registradas.";
+    $("loadStatus").textContent = "✓ Datos cargados automáticamente";
+
+    render();
+}
 </script>
 </body>
 </html>
